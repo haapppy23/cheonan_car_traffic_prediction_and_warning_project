@@ -42,15 +42,23 @@ approach = col2.selectbox("접근로 (진입 방향)", locations[intersection],
                           format_func=api.approach_label)
 st.caption("방향은 차량이 교차로로 들어오기 전에 있던 쪽입니다. 예: '남쪽에서 진입'은 교차로 남쪽 도로에서 들어오는 차량입니다.")
 
-use_latest = st.toggle("서버에 있는 가장 최근 자료 시각으로 예측", value=True)
+time_mode = st.radio(
+    "예측 시각",
+    ["기준 날짜·시각 직접 선택", "저장된 마지막 자료의 다음 시각"],
+    horizontal=True,
+)
 target_timestamp = None
-if not use_latest:
+if time_mode == "기준 날짜·시각 직접 선택":
     d_col, h_col = st.columns(2)
     day = d_col.date_input("기준 날짜", value=DATA_END, min_value=DATA_START, max_value=DATA_END)
-    hour = h_col.selectbox("기준 시각", list(range(24)), index=12, format_func=lambda h: f"{h:02d}시")
-    target_timestamp = (datetime.combine(day, time(hour)) + timedelta(hours=1)).isoformat()
+    hour = h_col.selectbox("기준 시각", list(range(24)), index=7, format_func=lambda h: f"{h:02d}시")
+    target = datetime.combine(day, time(hour)) + timedelta(hours=1)
+    target_timestamp = target.isoformat()
     st.caption(f"자료 기간: {DATA_START:%Y-%m-%d} ~ {DATA_END:%Y-%m-%d}. "
-               "선택한 시각의 1시간 뒤 교통량을 예측합니다.")
+               f"{target:%Y-%m-%d %H}시 교통량을 예측합니다.")
+else:
+    st.warning("현재 시각이 아니라 저장된 마지막 자료(2026-08-31 23시)의 다음 시각인 "
+               "2026-09-01 00시(자정)를 예측합니다. 출퇴근 시간을 보려면 '직접 선택'을 고르세요.")
 
 if st.button("예측하기", type="primary", use_container_width=True):
     try:
@@ -62,7 +70,7 @@ if st.button("예측하기", type="primary", use_container_width=True):
 
     st.subheader(f"{intersection} · {api.approach_label(approach)}")
     if result.target_time:
-        st.caption(f"예측 대상 시각: {result.target_time.replace('T', ' ')[:16]}")
+        st.markdown(f"**예측 대상 시각: {result.target_time.replace('T', ' ')[:16]}**")
 
     c1, c2 = st.columns(2)
     c1.metric("1시간 후 예상 교통량", f"{result.predicted_volume:,.0f} 대")
