@@ -1,0 +1,59 @@
+import joblib
+import pandas as pd
+from sklearn.metrics import precision_recall_curve
+
+# 1. 검증 데이터 및 실제 학습된 Random Forest 모델 로드
+features = pd.read_parquet("data/processed/features/model_features.parquet")
+model = joblib.load("models/random_forest.joblib")
+
+# 2. 검증 구간(validation) 중 모델 사용 가능한 행만 추출
+val_df = features[
+    (features["split"] == "validation") & (features["is_model_ready"])
+].copy()
+
+# 정답 라벨(1: 고교통량 위험, 0: 일반)
+y_true = val_df["target_high_volume"].astype(int)
+
+# 3. Random Forest 모델의 교통량 예측값 산출
+pred_volume = model.predict(val_df)
+
+# 예측된 교통량을 기준선(90백분위수)으로 나눈 위험 비율 (1.0 이상이면 경보)
+y_score = pred_volume / val_df["high_traffic_threshold"]
+
+# 4. Threshold 변화에 따른 Precision, Recall 계산
+precisions, recalls, thresholds = precision_recall_curve(y_true, y_score)
+
+curve_df = pd.DataFrame(
+    {
+        "threshold": thresholds,
+        "precision": precisions[:-1],
+        "recall": recalls[:-1],
+    }
+)
+
+# 5. 기본 임계값 (1.0 = 기준선 100% 초과 시 경보) 성능 출력
+default_idx = (curve_df["threshold"] - 1.0).abs().argmin()
+default_row = curve_df.iloc[default_idx]
+
+print("=" * 60)
+print("정식 Random Forest 기준 성능 (Threshold = 1.0)")
+print("=" * 60)
+print(f"• Precision (정밀도) : {default_row['precision']*100:.2f}% (발표자료: 83.1%)")
+print(f"• Recall    (재현율) : {default_row['recall']*100:.2f}% (발표자료: 72.1%)")
+print("=" * 60)
+
+# 6. Precision 70% 하한선 제약부 최적화
+PRECISION_MIN_LIMIT = 0.70
+valid_candidates = curve_df[curve_df["precision"] >= PRECISION_MIN_LIMIT]
+
+if not valid_candidates.empty:
+    best_row = valid_candidates.sort_values(
+        by=["recall", "precision"], ascending=[False, False]
+    ).iloc[0]
+
+    print(f"\nPrecision 하한선 ({PRECISION_MIN_LIMIT*100:.0f}%) 제약부 최적화 결과")
+    print("=" * 60)
+    print(f"• 최적 비율 임계값 (Threshold) : {best_row['threshold']:.4f}")
+    print(f"• 해당 임계값에서의 Precision     : {best_row['precision']*100:.2f}%")
+    print(f"• 해당 임계값에서의 Recall        : {best_row['recall']*100:.2f}%")
+    print("=" * 60)
