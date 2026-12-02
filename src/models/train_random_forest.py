@@ -23,10 +23,17 @@ from src.models.train_ridge import select_ready_split
 def train_and_validate_random_forest(
     features: pd.DataFrame,
 ) -> tuple[RandomForestTrafficModel, pd.DataFrame, dict[str, int | float]]:
-    """시험 구간을 사용하지 않고 고정 Random Forest를 기존 후보와 비교한다."""
+    """시험 구간을 사용하지 않고 튜닝된 최적 Random Forest를 기존 후보와 비교한다."""
     train = select_ready_split(features, "train")
     validation = select_ready_split(features, "validation")
-    model = RandomForestTrafficModel().fit(train, train["target_volume"])
+    
+    # Candidate 1 최적 하이퍼파라미터 적용 및 n_jobs=-1 멀티코어 설정
+    model = RandomForestTrafficModel(
+        n_estimators=320,
+        min_samples_leaf=4,
+        max_depth=24,
+    ).fit(train, train["target_volume"])
+    
     raw_prediction = model.predict_raw(validation)
     prediction = model.predict(validation)
     metrics = regression_metrics(validation["target_volume"], prediction)

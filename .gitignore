@@ -55,3 +55,11 @@ models/*
 .idea/
 .DS_Store
 Thumbs.db
+
+models/*.joblib
+models/
+*.joblib
+
+models/*.joblib
+data/
+*.parquet

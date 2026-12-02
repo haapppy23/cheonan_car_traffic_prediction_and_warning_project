@@ -16,8 +16,10 @@ RECENT_TREND_HOURS = 24
 HISTORY_COLUMNS = ["timestamp", "intersection", "approach", "volume"]
 THRESHOLD_COLUMNS = ["intersection", "approach", "high_traffic_threshold"]
 
-
+# 튜닝된 Precision 70% 하한 제약부 최적 비율 임계값 추가 (Recall 86.6% 달성)
+OPTIMAL_RISK_THRESHOLD = 0.9654
 class TrafficPredictor(Protocol):
+
     def predict(self, features: pd.DataFrame) -> np.ndarray: ...
 
 
@@ -257,14 +259,20 @@ class PredictionService:
             RecentTrafficPoint(timestamp=pd.Timestamp(timestamp), volume=float(volume))
             for timestamp, volume in recent_series.items()
         )
+        # ---------------------------------------------------------------------
+        # [수정] 위험 점수 계산 및 최적 임계값(0.9654) 기반 경보 판단
+        # ---------------------------------------------------------------------
+        risk_score = predicted_volume / threshold
+        high_traffic_alert = risk_score >= OPTIMAL_RISK_THRESHOLD
+
         return PredictionResult(
             intersection=intersection,
             approach=approach,
             target_timestamp=target,
             predicted_volume=predicted_volume,
             high_traffic_threshold=threshold,
-            high_traffic_alert=predicted_volume > threshold,
-            risk_score=predicted_volume / threshold,
+            high_traffic_alert=high_traffic_alert,  # <-- 0.9654 기준 경보 적용
+            risk_score=risk_score,
             major_factors=major_factors,
             recent_traffic=recent_traffic,
         )

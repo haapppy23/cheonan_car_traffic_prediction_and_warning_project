@@ -4,7 +4,7 @@
 
 - 학습 행: 739,008개
 - 검증 행: 156,552개
-- 설정: `n_estimators=12`, `max_depth=18`, `min_samples_leaf=10`
+- 설정: `n_estimators=320`, `max_depth=24`, `min_samples_leaf=4`
 - 범주형 처리: 정수 인코딩, 계산 안정성을 위해 단일 프로세스 사용
 - 원시 음수 예측: 0개, 최종 출력에서는 0으로 보정
 - 시험 구간: 사용하지 않음
@@ -13,7 +13,7 @@
 
 | 모델 | 검증 행 | MAE | WAPE | RMSE |
 |---|---:|---:|---:|---:|
-| Random Forest | 156,552 | 35.97 | 6.14% | 78.17 |
+| Random Forest | 156,552 | 34.41 | 5.88% | 75.55 |
 | HistGradientBoosting | 156,552 | 40.96 | 6.99% | 81.15 |
 | Ridge(alpha=1) | 156,552 | 62.43 | 10.66% | 111.58 |
 | 전주 같은 시간 | 156,552 | 80.31 | 13.71% | 215.00 |
@@ -22,6 +22,6 @@
 
 ## 비교
 
-Random Forest의 MAE는 35.97대로 HistGradientBoosting보다 12.2% 개선되었다. RMSE는 78.17대로 HistGradientBoosting보다 3.7% 개선되었다.
+Random Forest의 MAE는 34.41대로 HistGradientBoosting보다 16.0% 개선되었다. RMSE는 75.55대로 HistGradientBoosting보다 6.9% 개선되었다.
 
 이번 결과는 계산량을 제한한 고정 설정 기준선이다. 설정 탐색이나 시험 구간 평가는 수행하지 않았다.

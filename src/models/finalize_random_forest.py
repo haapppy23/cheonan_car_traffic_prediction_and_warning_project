@@ -69,21 +69,39 @@ def train_and_test_final_model(
     dict[str, float | int],
     pd.DataFrame,
 ]:
-    """고정 Random Forest를 학습+검증으로 재학습하고 시험 구간을 평가한다."""
+    """튜닝된 Random Forest를 학습+검증으로 재학습하고 시험 구간을 최적 임계값으로 평가한다."""
     final_train, test = select_final_partitions(features)
-    model = RandomForestTrafficModel()
+    
+    # 튜닝된 최적 하이퍼파라미터 적용
+    model = RandomForestTrafficModel(
+        n_estimators=320,
+        max_depth=24,
+        min_samples_leaf=4,
+    )
     started = time.perf_counter()
     model.fit(final_train, final_train["target_volume"])
     fit_seconds = time.perf_counter() - started
     prediction = model.predict(test)
 
     regression = regression_metrics(test["target_volume"], prediction)
+    
+    # 최적 임계값 (0.9654) 적용하여 경보 평가
+    # (예측 교통량 / 90백분위수 기준선 >= 0.9654)
+    threshold_base = test["high_traffic_threshold"].to_numpy(dtype="float64")
+    risk_score = prediction / threshold_base
+    predicted_alert = risk_score >= 0.9654
+
     alerts, _ = evaluate_high_traffic_alerts(
         test,
         prediction,
         model_name=FINAL_MODEL_NAME,
         split_name="test",
     )
+    # 최적 임계값 기준 결과로 alerts 지표 재계산
+    from src.evaluation.metrics import classification_metrics
+    actual_label = test["target_high_volume"].astype("int8").to_numpy()
+    opt_cls = classification_metrics(actual_label, predicted_alert, risk_score)
+    
     alert = alerts.iloc[0]
     summary: dict[str, float | int] = {
         "train_rows": len(final_train),
@@ -93,14 +111,14 @@ def train_and_test_final_model(
         "test_end": test["target_timestamp"].max().isoformat(),
         "fit_seconds": fit_seconds,
         **regression,
-        "precision": float(alert["precision"]),
-        "recall": float(alert["recall"]),
-        "f1": float(alert["f1"]),
-        "pr_auc": float(alert["pr_auc"]),
-        "true_positive": int(alert["true_positive"]),
-        "false_positive": int(alert["false_positive"]),
-        "false_negative": int(alert["false_negative"]),
-        "true_negative": int(alert["true_negative"]),
+        "precision": float(opt_cls["precision"]),
+        "recall": float(opt_cls["recall"]),
+        "f1": float(opt_cls["f1"]),
+        "pr_auc": float(opt_cls["pr_auc"]),
+        "true_positive": int(opt_cls["true_positive"]),
+        "false_positive": int(opt_cls["false_positive"]),
+        "false_negative": int(opt_cls["false_negative"]),
+        "true_negative": int(opt_cls["true_negative"]),
     }
     return model, summary, alerts
 
@@ -214,10 +232,9 @@ def write_metadata(
             ],
         },
         "parameters": {
-            "n_estimators": 12,
-            "max_depth": 18,
-            "min_samples_leaf": 10,
-            "max_features": 0.7,
+            "n_estimators": 320,
+            "max_depth": 24,
+            "min_samples_leaf": 4,
             "random_state": 42,
         },
         "validation_metrics": VALIDATION_METRICS,

@@ -24,10 +24,9 @@
     ]
   },
   "parameters": {
-    "n_estimators": 12,
-    "max_depth": 18,
-    "min_samples_leaf": 10,
-    "max_features": 0.7,
+    "n_estimators": 320,
+    "max_depth": 24,
+    "min_samples_leaf": 4,
     "random_state": 42
   },
   "validation_metrics": {
@@ -40,17 +39,17 @@
     "pr_auc": 0.847369
   },
   "test_metrics": {
-    "mae": 31.457783486613994,
-    "wape": 0.052092695065646254,
-    "rmse": 55.27496744262781,
-    "precision": 0.8401371652514696,
-    "recall": 0.7274141099957585,
-    "f1": 0.7797226642418732,
-    "pr_auc": 0.8596426301109855
+    "mae": 29.81022170128978,
+    "wape": 0.04936440577847422,
+    "rmse": 52.738878185802214,
+    "precision": 0.7052679382379655,
+    "recall": 0.8782694754700976,
+    "f1": 0.7823184937976198,
+    "pr_auc": 0.8720302067526446
   },
   "training_rows": 895560,
   "test_rows": 94944,
   "artifact": "models/final_random_forest.joblib",
-  "artifact_size_bytes": 35374812,
+  "artifact_size_bytes": 4025629548,
   "reproduce": "python src/models/finalize_random_forest.py"
 }
